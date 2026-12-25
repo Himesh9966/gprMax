@@ -249,6 +249,38 @@ class TestValidation:
             make_sim_config(subgrid=True, **backend)
 
     @pytest.mark.parametrize(
+        "backend",
+        [
+            {"gpu": [0]},
+            {"gpu": []},
+            {"opencl": [0]},
+            {"opencl": []},
+            {"metal": [0]},
+            {"metal": []},
+        ],
+    )
+    def test_mpi_domain_decomposition_with_accelerator_is_rejected(self, make_sim_config, backend):
+        """MPI domain decomposition only supports the CPU solver."""
+        with pytest.raises(
+            ValueError,
+            match="MPI domain decomposition cannot be used with CUDA, OpenCL, or Apple Metal",
+        ):
+            make_sim_config(mpi=[2, 1, 1], **backend)
+
+    @pytest.mark.parametrize(
+        "backend,solver",
+        [
+            ({"gpu": [0]}, "cuda"),
+            ({"opencl": [0]}, "opencl"),
+            ({"metal": [0]}, "metal"),
+        ],
+    )
+    def test_taskfarm_with_accelerator_is_accepted(self, make_sim_config, backend, solver):
+        """MPI task farming (--mpi-no-spawn) runs independent models on accelerators."""
+        cfg = make_sim_config(taskfarm=True, **backend)
+        assert cfg.general["solver"] == solver
+
+    @pytest.mark.parametrize(
         "kwargs,reason",
         [
             (

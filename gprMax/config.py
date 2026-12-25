@@ -373,6 +373,15 @@ class SimulationConfig:
             logger.error(msg)
             raise ValueError(msg)
 
+        if self.mpi and any(solver is not None for solver in non_cpu_solvers):
+            msg = (
+                "MPI domain decomposition cannot be used with CUDA, OpenCL, or "
+                "Apple Metal solvers; use the CPU solver or --mpi-no-spawn for "
+                "MPI task farming."
+            )
+            logger.error(msg)
+            raise ValueError(msg)
+
         if getattr(args, "subgrid", False) and any(
             solver is not None for solver in (self.args.opencl, self.args.metal)
         ):
